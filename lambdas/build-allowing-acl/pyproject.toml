@@ -1,7 +1,7 @@
 [project]
 name = "build-allowing-acl"
 version = "3"
-description = ""
+description = "Build an ACL that grants the given access rights to a list of groups"
 requires-python = ">=3.12"
 dependencies = [
     "onedata-lambda-sdk>=1.0",

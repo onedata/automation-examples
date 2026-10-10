@@ -1,6 +1,7 @@
 """
-A lambda which detects a file's format from its name and content (libmagic) and optionally
-stores it as the file's metadata, using a mounted Oneclient. Non-regular files fail the job.
+A lambda which detects a file's format from its content (libmagic), checks whether the
+extension in the file's name matches it, and optionally stores the result as the file's
+metadata, using a mounted Oneclient. Non-regular files fail the job.
 """
 
 __author__ = "Bartosz Walkowicz"
