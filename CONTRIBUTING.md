@@ -1,6 +1,4 @@
-<!-- vale Google.Headings = NO -->
 # Contributing to automation-examples
-<!-- vale Google.Headings = YES -->
 
 How to add or change a lambda or a workflow here. To use them, start from the
 [README](README.md).
