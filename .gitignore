@@ -1,6 +1,8 @@
 *.iml
 .idea/
+.vscode/
 .venv/
+vendor/
 __pycache__/
 *.pyc
 .ruff_cache/
