@@ -50,9 +50,14 @@ whoever makes it:
    The lock file records every member's version and dependencies, and the
    image build stops on a lock file that is behind.
 3. **Build the image and try it in a deployment.** Push it to a registry that
-   the deployment pulls from (see [Images](#images)), point the lambda's
-   `dockerImage` in a workflow's dump at it, and load the dump into an
-   automation inventory.
+   the deployment pulls from (see [Images](#images)). In an inventory that
+   holds the lambda, add a revision of the lambda that names your image, and
+   select that revision in the task of a workflow that runs it. A dump with
+   an edited `dockerImage` doesn't do it when the inventory holds the lambda
+   that the dump was made from, or when you may manage that lambda in any
+   inventory: Onezone then uses that lambda, and ignores the edit without an
+   error. It does where the dump's lambdas are new, such as in another
+   Onezone.
 4. **Bring the dumps up to date** (see [Dumps](#dumps)): the lambda's own and
    every workflow's that runs it name the image under its new tag,
    `onedata/lambda-<name>:v<version>`, and hold whatever you changed in the
@@ -91,7 +96,8 @@ or the workflow in an inventory of a deployment, and download the file.
   for example to name another image. Onedata's
   [acceptance tests](https://github.com/onedata/onedata-acceptance), which
   carry this repo as a submodule, load every lambda's dump into an inventory,
-  download it again, and require the downloaded file to equal the loaded one.
+  download it again, and require the two to hold the same JSON, apart from
+  `originalAtmLambdaId`.
 - **A lambda's schema is kept in more than one file.** A workflow's dump
   carries a copy of each lambda it runs, next to the lambda's own
   `<name>.json`, and no check compares them. A change of the schema goes into

@@ -5,9 +5,11 @@ Example
 and [workflows](https://onedata.org/docs/stable/glossary/#workflow) for
 [Onedata](https://onedata.org). A workflow here is a schema dump: the JSON
 file that an automation inventory downloads, and that another inventory loads
-unchanged. A lambda is a whole project to learn from or to copy: a handler
-written with the [lambda SDK](https://github.com/onedata/onedata-lambda-sdk),
-its schema, and its tests.
+unchanged. A lambda here is a whole project to learn from or to copy: a
+handler written with the
+[lambda SDK](https://github.com/onedata/onedata-lambda-sdk), its schema, and
+its tests. Onedata's glossary calls the lambda the definition
+alone, which this repo keeps as the schema.
 
 ## Workflows
 
