@@ -17,6 +17,7 @@ dev = [
     "pytest-httpserver>=1.0",
     "trustme>=1.1",
     "types-requests>=2.32",
+    "scipy-stubs>=1.18",
     "onedata-lambda-sdk>=1.0",
 ]
 
@@ -56,15 +57,11 @@ module = "xattr.*"
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-module = ["XRootD", "XRootD.*"]
+module = "XRootD.*"
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-module = "magic.*"
-ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-module = ["scipy.*", "webcolors.*"]
+module = "webcolors.*"
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
