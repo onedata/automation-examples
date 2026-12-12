@@ -12,6 +12,7 @@ checksum = { workspace = true }
 [dependency-groups]
 dev = [
     "pytest>=8",
+    "pytest-cov>=5",
     "ruff>=0.15",
     "mypy>=2.1",
     "pytest-httpserver>=1.0",
@@ -24,8 +25,10 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# without this, `ruff format` rewrites the Python blocks of Markdown files
+extend-exclude = ["*.md"]
 # `src` only marks isort's first-party roots; ruff still lints the whole tree (lambdas,
-# tests, packages) except the dirs below.
+# tests, packages).
 src = ["lambdas/*/src", "packages/*/src"]
 
 [tool.ruff.lint]
@@ -47,10 +50,8 @@ warn_redundant_casts = true
 warn_unused_ignores = true
 warn_unused_configs = true
 warn_return_any = true
-no_implicit_optional = true
 strict_equality = true
 disallow_untyped_defs = true
-disallow_incomplete_defs = true
 
 [[tool.mypy.overrides]]
 module = "xattr.*"
