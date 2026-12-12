@@ -1,0 +1,94 @@
+---
+version: 2
+plan:
+  key: AUT-AE
+plan-permissions:
+  - groups:
+      - plggveildev
+    permissions:
+      - view
+      - edit
+      - build
+      - clone
+      - view-configuration
+  - users:
+      - plgwallko
+    permissions:
+      - view
+      - edit
+      - build
+      - clone
+      - admin
+      - view-configuration
+---
+version: 2
+plan:
+  project-key: AUT
+  key: AE
+  name: automation-examples
+repositories:
+  - automation-examples:
+      scope: global
+branches:
+  create: for-new-branch
+  delete:
+    after-deleted-days: 7
+    after-inactive-days: 30
+  link-to-jira: true
+stages:
+  - Checks:
+      manual: false
+      final: false
+      jobs:
+        - Lint
+        - Test
+        - Check workflows
+Lint:
+  key: LINT
+  other:
+    clean-working-dir: true
+  tasks:
+    - checkout: &checkout
+        force-clean-build: false
+        description: Checkout Default Repository
+    - script:
+        interpreter: BINSH_OR_CMDEXE
+        scripts:
+          # -k runs every check, so the first failure doesn't hide the others.
+          - make -k lint
+        description: Format check, static analysis, type check
+  # The agents of ODSRV-AE, the plan this one replaces. Docker is used only by
+  # check-workflow-images-published (`docker manifest inspect`).
+  requirements: &requirements
+    - system.docker.executable
+    - onedata
+Test:
+  key: TEST
+  other:
+    clean-working-dir: true
+  tasks:
+    - checkout: *checkout
+    - script:
+        interpreter: BINSH_OR_CMDEXE
+        scripts:
+          - make test
+        description: Run tests
+  final-tasks:
+    - test-parser:
+        type: junit
+        ignore-time: "false"
+        test-results: automation-examples-tests-results.xml
+        description: Parse test results
+  requirements: *requirements
+Check workflows:
+  key: CW
+  other:
+    clean-working-dir: true
+  tasks:
+    - checkout: *checkout
+    - script:
+        interpreter: BINSH_OR_CMDEXE
+        scripts:
+          - make -k check-workflow-images-public check-workflow-images-published check-lambda-images-used
+        description: Check the workflows' lambda images
+  requirements: *requirements
