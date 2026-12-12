@@ -88,7 +88,7 @@ def test_missing_file_yields_none_checksum(mount_point: Path) -> None:
         {"result": {"filePath": "space/does-not-exist", "algorithm": "md5", "checksum": None}}
     ]
     # A missing/non-regular file is not checksummed, so nothing is streamed for it -- no
-    # bytesProcessed and (matching v2) no filesProcessed.
+    # bytesProcessed and no filesProcessed.
     assert rc.streams["stats"] == []
 
 

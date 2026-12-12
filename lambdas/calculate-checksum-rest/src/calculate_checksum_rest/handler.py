@@ -115,7 +115,7 @@ def handle(job: Job[JobArgs], ctx: JobContext[TaskConfig]) -> JobResult:
         # A known transport failure -- fail just this job with a clean message.
         raise JobException(f"REST request failed: {ex}") from ex
     finally:
-        # Count a regular file as processed even if the request failed (matches v2).
+        # Count a regular file as processed even if the request failed.
         stats.stream_item(FilesProcessed.build(value=1))
 
 

@@ -64,7 +64,7 @@ def test_run_end_to_end(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
     }
 
     # Only the regular file is counted/checksummed; the missing one yields null and is
-    # neither counted nor read (matches v2).
+    # neither counted nor read.
     ts_names = [m["tsName"] for m in result.streams["stats"]]
     assert ts_names.count("filesProcessed") == 1
     assert ts_names.count("bytesProcessed") == 1

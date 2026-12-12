@@ -42,7 +42,7 @@ def test_run_end_to_end(
     assert batch[1]["result"]["checksum"] is None
 
     # Only the regular file is counted/checksummed; the directory yields null and is neither
-    # counted nor requested (matches v2).
+    # counted nor requested.
     ts_names = [m["tsName"] for m in result.streams["stats"]]
     assert ts_names.count("filesProcessed") == 1
     assert ts_names.count("bytesProcessed") == 1

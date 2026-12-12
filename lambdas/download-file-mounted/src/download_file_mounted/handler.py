@@ -142,7 +142,7 @@ def _download_http_file(job_args: JobArgs, stats: ResultStreamer) -> None:
     try:
         request = requests.get(
             job_args["downloadInfo"]["sourceUrl"],
-            # some websites won't allow downloads without the user-agent header
+            # Some websites refuse a download without a User-Agent header.
             headers={"user-agent": USER_AGENT},
             stream=True,
             allow_redirects=True,
@@ -177,7 +177,7 @@ def _write_file(job_args: JobArgs, data_stream: Iterator[bytes], stats: ResultSt
             f"and actual ({file_size} B) size of download"
         )
 
-    # serves as a double check that the Oneclient mounted as a sidecar has
+    # A double check that the Oneclient mounted as a sidecar has
     # coherent information about the file size after all chunks are written
     actual_size = destination_path.stat().st_size
     if actual_size != job_args["downloadInfo"]["size"]:
