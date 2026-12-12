@@ -8,18 +8,21 @@ How to add or change a lambda or a workflow here. To use them, start from the
 Clone the repo, or your fork of it when you plan a pull request (see
 [Submitting a change](#submitting-a-change)). You need:
 
-- [uv](https://docs.astral.sh/uv/), which fetches Python 3.12 or newer when
-  you have none;
-- the `libmagic` library, which the tests of one lambda load;
-- Docker 23 or newer, to build images.
+| Tool | For |
+|---|---|
+| [uv](https://docs.astral.sh/uv/) | the environment, the checks, and the scripts of the Makefile |
+| the `libmagic` library: `libmagic1` on Debian and Ubuntu, `libmagic` in Homebrew | `make check`, since the tests of `detect-file-format-mounted` don't import without it |
+| Docker 23 or newer | building and pushing images |
+
+uv fetches Python 3.12 or newer when you have none.
 
 ```bash
 make sync     # one .venv with every lambda and package, editable
 make check    # lint (ruff, mypy) and the tests of the whole workspace
 ```
 
-`make format` applies the formatter and the autofixes, `make test` runs the
-tests alone, and `make help` lists every target and the names of the lambdas.
+`make format` applies the autofixes, then the formatter. `make test` runs the
+tests alone. `make help` lists every target and the names of the lambdas.
 
 ## What's in the repo
 
@@ -39,31 +42,43 @@ explains:
 
 ## The path of a change
 
-The lambdas and the workflows here are Onedata's, and so are their images:
-the maintainers publish the images. A change to a lambda goes this way,
+The lambdas, the workflows, and their images here are Onedata's: the
+maintainers publish the images. A change to a lambda goes this way,
 whoever makes it:
 
 1. **Change the lambda and bump its `version`** in
-   `lambdas/<name>/pyproject.toml`. The image's tag follows the version, so
+   `lambdas/<name>/pyproject.toml`. The image's tag follows the version. So
    the change can't overwrite an image that is published.
 2. **Run `uv lock` and `make check`,** and commit `uv.lock` with the change.
-   The lock file records every member's version and dependencies, and the
-   image build stops on a lock file that is behind.
+   The lock file records every member's version and dependencies. The image
+   build stops on a lock file that is behind.
 3. **Build the image and try it in a deployment.** Push it to a registry that
    the deployment pulls from (see [Images](#images)). In an inventory that
    holds the lambda, add a revision of the lambda that names your image, and
-   select that revision in the task of a workflow that runs it. A dump with
-   an edited `dockerImage` doesn't do it when the inventory holds the lambda
-   that the dump was made from, or when you may manage that lambda in any
-   inventory: Onezone then uses that lambda, and ignores the edit without an
-   error. It does where the dump's lambdas are new, such as in another
-   Onezone.
+   select that revision in the task of a workflow that runs it.
+
+   Onezone ignores an edited `dockerImage` in a workflow's dump, without an
+   error, when it can use the lambda that the dump was made from. It can when
+   the inventory holds that lambda. It can also link that lambda in, when you
+   have the right to manage lambdas in the inventory and in one that holds
+   the lambda; an admin of Onezone has both. The edited dump works where its
+   lambdas are new, such as in another Onezone.
 4. **Bring the dumps up to date** (see [Dumps](#dumps)): the lambda's own and
    every workflow's that runs it name the image under its new tag,
    `onedata/lambda-<name>:v<version>`, and hold whatever you changed in the
    schema.
 5. **A maintainer publishes the image** and runs the checks of
    [Before the merge](#before-the-merge).
+
+Other changes take part of the path, or take it more than once:
+
+- **A new lambda** takes all five steps. At step 3, create it in an
+  inventory with your image, instead of adding a revision.
+- **A change to a workflow alone** takes step 3, loading the edited dump
+  and running it, then step 4 and the checks of step 5.
+- **A change to a package under `packages/`** takes the five steps for each
+  lambda that uses the package. Each lambda bumps its version, so that its
+  image gets a new tag.
 
 ## Adding a lambda
 
@@ -74,7 +89,7 @@ directory there. The quickest start is a copy of the closest lambda: the
 | The lambda has | With |
 |---|---|
 | a name | `-mounted` at its end when it reads files under a mounted Oneclient, `-rest` when it reaches them over REST |
-| `pyproject.toml` | what [step 2 of Single-lambda repo](https://github.com/onedata/onedata-lambda-sdk/blob/develop/docs/guides/single-lambda-repo.md#2-declare-the-lambda-in-pyprojecttoml) asks, and two rules of this repo: the project's `name` is the directory's name, and the `version` is a whole number, such as `4`, or `4-dev1` while the lambda is in development |
+| `pyproject.toml` | what [step 2 of Single-lambda repo](https://github.com/onedata/onedata-lambda-sdk/blob/develop/docs/guides/single-lambda-repo.md#2-declare-the-lambda-in-pyprojecttoml) asks, and two rules of this repo: the directory's name as the project's `name`, and a whole number as the `version`, such as `4` |
 | `src/<package>/handler.py` | the handler |
 | `<name>.json` | the dump of the lambda's schema; see [Dumps](#dumps) |
 | `tests/` | at least `test_handler.py`; see [Tests](#tests) |
@@ -83,8 +98,9 @@ directory there. The quickest start is a copy of the closest lambda: the
 What goes into a shared package under `packages/`, and what stays in the
 lambda, is settled in
 [What to share, and what to keep in the lambda](https://github.com/onedata/onedata-lambda-sdk/blob/develop/docs/guides/shared-code-uv-workspace.md#what-to-share-and-what-to-keep-in-the-lambda).
-A new package also needs its line under `[tool.uv.sources]` in the root
-`pyproject.toml`.
+A new package takes steps 3 and 4 of that guide:
+[Add a shared package](https://github.com/onedata/onedata-lambda-sdk/blob/develop/docs/guides/shared-code-uv-workspace.md#3-add-a-shared-package)
+and [Use the package from a lambda](https://github.com/onedata/onedata-lambda-sdk/blob/develop/docs/guides/shared-code-uv-workspace.md#4-use-the-package-from-a-lambda).
 
 ## Dumps
 
@@ -92,20 +108,17 @@ A dump is the JSON file that the GUI of an automation inventory downloads for
 a lambda or for a workflow. Dumps are made there: create or change the lambda
 or the workflow in an inventory of a deployment, and download the file.
 
-- **A dump stays what an inventory writes.** The file can be edited by hand,
-  for example to name another image. Onedata's
-  [acceptance tests](https://github.com/onedata/onedata-acceptance), which
+- **A dump stays what an inventory writes.** A hand edit, such as one that names
+  another image, is fine as long as an inventory would write the same JSON.
+  Onedata's [acceptance tests](https://github.com/onedata/onedata-acceptance) check this rule for the lambdas' own dumps. They
   carry this repo as a submodule, load every lambda's dump into an inventory,
   download it again, and require the two to hold the same JSON, apart from
-  `originalAtmLambdaId`.
+  `originalAtmLambdaId`. No test compares a workflow's dump.
 - **A lambda's schema is kept in more than one file.** A workflow's dump
   carries a copy of each lambda it runs, next to the lambda's own
-  `<name>.json`, and no check compares them. A change of the schema goes into
+  `<name>.json`. No check compares them. A change of the schema goes into
   all of them, unless a workflow differs on purpose, as the ones that run
   `echo` do in its data types.
-- **A dump on `develop` names published images.** The image of a lambda is
-  the `dockerImage` of its schema. While you try a change it names your
-  image; in what you submit it names `onedata/lambda-<name>:v<version>`.
 - **A workflow's dump has its place under `workflows/`.** It's
   `workflows/<name>.json`, or `workflows/<name>/<name>.json` with its sample
   inputs next to it. A new one gets a row in the
@@ -113,9 +126,9 @@ or the workflow in an inventory of a deployment, and download the file.
 
 ## Tests
 
-A lambda's tests are in `lambdas/<name>/tests/`: `test_handler.py` holds the
-unit tests of its own logic, and `test_runtime.py` the tests through the
-SDK's runtime. The two kinds, and how to write them, are in
+A lambda's tests are in `lambdas/<name>/tests/`. `test_handler.py` holds the
+unit tests of the lambda's own logic. `test_runtime.py` holds the tests through
+the SDK's runtime. The two kinds, and how to write them, are in
 [Testing a lambda](https://github.com/onedata/onedata-lambda-sdk/blob/develop/docs/guides/testing-a-lambda.md).
 What this repo adds:
 
@@ -123,20 +136,21 @@ What this repo adds:
   failures: validation, per-job exceptions, and the side effects, such as
   created files, extended attributes, REST calls, log entries, and streamed
   items.
-- **`test_runtime.py` is there when it checks what a unit test can't.**
-  That's the response, what the streams received, and the files that the
-  lambda wrote. For a small lambda that only transforms its input, the same
-  assertions through `run_local` add little. The split between the two files
-  is a guideline, not a strict rule.
-- **A runtime test replaces only what's outside the lambda.** That's a REST
-  service, the extended attributes, or a native client such as XRootD's. The
+- **`test_runtime.py` is there when it checks what a unit test can't.** A
+  runtime test checks the response, what the streams received, or the files that
+  the lambda wrote. For a small lambda that only transforms its input, the same
+  assertions through `run_local` add little. The split between the two files is
+  a guideline, not a strict rule.
+- **A runtime test replaces only what's outside the lambda.** It replaces, for
+  example, a REST service, a web server that a file is downloaded from, the
+  extended attributes, the host's MIME types, the clock, or libmagic. The
   handler and the SDK run unchanged.
 - **Tests are deterministic.** They use no external network, no real
-  provider, no wall-clock time, and no file of the host: a REST service is a
-  local mock, and the files of a mount are files under `tmp_path`.
+  provider, no wall-clock time, and no file of the host. A REST service is a
+  local mock. The files of a mount are files under `tmp_path`.
 
-The tests of the scripts in `utils/` are in `utils/tests/`, and `make test`
-runs them with the rest.
+The tests of the scripts in `utils/` are in `utils/tests/`. `make test` runs
+them with the rest.
 
 ## Images
 
@@ -151,9 +165,9 @@ make publish-all REGISTRY=onedata                 # push every lambda to Docker 
   `make image-name LAMBDA=<name>` prints it.
 - **Version** — the `version` in the lambda's `pyproject.toml`.
 - **Registry** — `docker.onedata.org`, the team's private one, by default.
-  `REGISTRY=onedata` names Onedata's organization on Docker Hub, where the
-  published images are. From outside the team, pass a registry that you can
-  push to and that your deployment pulls from.
+  Onedata's organization on Docker Hub holds the published images;
+  `REGISTRY=onedata` names it. From outside the team, pass a registry that you
+  can push to and that your deployment pulls from.
 - **Content** — that lambda's dependencies alone: `make build` passes the
   lambda's name to the build as `LAMBDA_PACKAGE`.
 - **Base image** — pulled before every build, because its tag, `v3`, moves.
@@ -167,9 +181,9 @@ answers for you.
 A maintainer builds the image of each changed lambda with `REGISTRY=onedata`,
 publishes it, and checks:
 
-- [ ] every dump names its images on Docker Hub, under `onedata/`
+- [ ] every workflow's dump names its images on Docker Hub, under `onedata/`
   (`make check-workflow-images-public`)
-- [ ] every image that a dump names exists there under its tag
+- [ ] every image that a workflow's dump names exists there under its tag
   (`make check-workflow-images-published`)
 - [ ] the image that was built is the one that the registry holds under the tag
   (`make check-lambda-image-matches-registry LAMBDA=<name> REGISTRY=onedata`)
@@ -179,8 +193,8 @@ publishes it, and checks:
 
 ## Submitting a change
 
-The repo is developed in Onedata's internal repository, which GitHub mirrors.
-A change from outside the team comes through GitHub:
+The repo is developed in Onedata's internal repository. GitHub mirrors it. A
+change from outside the team comes through GitHub:
 
 1. Fork the [repo](https://github.com/onedata/automation-examples) and create
    a branch from `develop`.
