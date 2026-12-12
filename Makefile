@@ -16,9 +16,11 @@ LAMBDAS := $(notdir $(patsubst %/,%,$(dir $(wildcard lambdas/*/pyproject.toml)))
 # Image for a lambda: <registry>/lambda-<name>:v<version> (version from its pyproject).
 # Read with `--no-project`: a plain `uv run` would first bring uv.lock and the venv up to
 # date, and a lock file that is behind has to show (the image build stops on it), not be
-# rewritten on the way to printing a name.
-lambda_version = $(shell uv run --no-project python3 -c "import tomllib; print(tomllib.load(open('lambdas/$(1)/pyproject.toml','rb'))['project']['version'])")
-lambda_image   = $(REGISTRY)/lambda-$(1):v$(call lambda_version,$(1))
+# rewritten on the way to printing a name. With `--no-project`, uv runs the active venv's
+# Python. `--python '>=3.11'` skips one older than 3.11, which has no `tomllib`.
+# `$(shell)` hides a failed read, so an empty version stops make: the image isn't tagged `:v`.
+lambda_version = $(shell uv run --no-project --python '>=3.11' python3 -c "import tomllib; print(tomllib.load(open('lambdas/$(1)/pyproject.toml','rb'))['project']['version'])")
+lambda_image   = $(REGISTRY)/lambda-$(1):v$(or $(call lambda_version,$(1)),$(error cannot read the version of lambdas/$(1)))
 
 define print_target
 	@echo ""
