@@ -67,7 +67,8 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 # importlib mode: lambdas reuse test basenames (test_handler.py, ...), which the default
-# prepend mode collides on without per-dir __init__.py.
+# prepend mode imports under one module name. No __init__.py layout helps, since the
+# lambdas' directory names hold hyphens.
 addopts = "--import-mode=importlib"
 # REST tests use a self-signed mock server (verify=False); silence the warning.
 filterwarnings = [
