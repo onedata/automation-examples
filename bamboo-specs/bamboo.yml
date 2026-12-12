@@ -35,6 +35,7 @@ branches:
     after-deleted-days: 7
     after-inactive-days: 30
   link-to-jira: true
+
 stages:
   - Checks:
       manual: false
@@ -43,6 +44,7 @@ stages:
         - Lint
         - Test
         - Check workflows
+
 Lint:
   key: LINT
   other:
@@ -62,6 +64,7 @@ Lint:
   requirements: &requirements
     - system.docker.executable
     - onedata
+
 Test:
   key: TEST
   other:
@@ -80,6 +83,7 @@ Test:
         test-results: automation-examples-tests-results.xml
         description: Parse test results
   requirements: *requirements
+
 Check workflows:
   key: CW
   other:
