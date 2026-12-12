@@ -26,6 +26,11 @@ ARCHIVE_STATUS_CHECK_INTERVAL_SEC: Final[int] = 5
 REST_REQUEST_TIMEOUT: Final[int] = 60
 ENV_VERIFY_SSL: Final[str] = "VERIFY_SSL_CERTIFICATES"
 STATS_STREAM: Final[str] = "stats"
+# TODO: the lambda's schema declares no `logs` result, so nothing relays this stream and
+# the entries written to it are lost. Declare the result (relayed as `filePipe`) in
+# `bagit-uploader-archive-destination-rest.json` and in the lambda's copy inside
+# `workflows/bagit-uploader/bagit-uploader.json`, and map it in the workflow's task (see
+# CONTRIBUTING.md, Dumps).
 LOGS_STREAM: Final[str] = "logs"
 
 

@@ -87,7 +87,7 @@
             "cpuLimit": null
           }
         },
-        "preferredBatchSize": 100,
+        "preferredBatchSize": 10,
         "operationSpec": {
           "_version": 1,
           "_data": {

@@ -259,7 +259,7 @@
             }
           }
         ],
-        "description": "This workflow takes files as input. For each file,  tries to  infer code language, or file type based only on its content (Guesslang library is used).  Also, checks mime type of file, and indicate if content match mime extension.\nCurrently supported file extensions are: .py .c .cc .csv .json. More extensions can be added in lambda implementation. ",
+        "description": "This workflow takes files as input. For each file, it detects the format from the file's content (the libmagic library is used): the name of the format, its MIME type, and the extensions that go with that type. It also checks whether the extension of the file matches the detected format, and stores the result as the file's metadata.",
         "dashboardSpec": null
       }
     }

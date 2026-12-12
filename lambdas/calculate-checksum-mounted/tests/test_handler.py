@@ -70,7 +70,7 @@ def test_missing_file_yields_none_checksum(mount_point: Path) -> None:
 
     assert results[0]["result"]["checksum"] is None
     # A missing/non-regular file is not checksummed, so nothing is streamed for it -- no
-    # bytesProcessed and (matching v2) no filesProcessed.
+    # bytesProcessed and no filesProcessed.
     assert rc.streams["stats"] == []
 
 

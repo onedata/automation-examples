@@ -6,11 +6,18 @@ DEV_REGISTRY    := docker.onedata.org
 PUBLIC_REGISTRY := onedata
 REGISTRY        ?= $(DEV_REGISTRY)
 
+# The base image's tag (v3) moves, so every build pulls it first. `PULL=` builds on the
+# copy this machine holds, for example a base image built here.
+PULL ?= --pull
+
 # Migrated lambdas (= directories with a pyproject in the lambdas/ workspace).
 LAMBDAS := $(notdir $(patsubst %/,%,$(dir $(wildcard lambdas/*/pyproject.toml))))
 
 # Image for a lambda: <registry>/lambda-<name>:v<version> (version from its pyproject).
-lambda_version = $(shell uv run python3 -c "import tomllib; print(tomllib.load(open('lambdas/$(1)/pyproject.toml','rb'))['project']['version'])")
+# Read with `--no-project`: a plain `uv run` would first bring uv.lock and the venv up to
+# date, and a lock file that is behind has to show (the image build stops on it), not be
+# rewritten on the way to printing a name.
+lambda_version = $(shell uv run --no-project python3 -c "import tomllib; print(tomllib.load(open('lambdas/$(1)/pyproject.toml','rb'))['project']['version'])")
 lambda_image   = $(REGISTRY)/lambda-$(1):v$(call lambda_version,$(1))
 
 define print_target
@@ -32,7 +39,7 @@ endef
 
 # `make help` groups targets by `##@ section` banners and lists each `target: ## description`.
 help:
-	@echo "Usage: make <target> [LAMBDA=<name>] [REGISTRY=$(PUBLIC_REGISTRY)] [YES=1]"
+	@echo "Usage: make <target> [LAMBDA=<name>] [REGISTRY=$(PUBLIC_REGISTRY)] [YES=1] [PULL=]"
 	@awk 'BEGIN{FS=":.*## "} /^##@ /{printf "\n%s:\n",substr($$0,5)} /^[a-z][a-zA-Z0-9_-]*:.*## /{printf "  %-20s %s\n",$$1,$$2}' $(MAKEFILE_LIST)
 	@echo ""
 	@echo "lambdas:"
@@ -43,10 +50,10 @@ help:
 sync: ## sync the dev env (uv sync --all-packages)
 	uv sync --all-packages
 
-format: ## ruff format + autofix
+format: ## ruff: apply the fixes, then format
 	$(call print_target)
+	uv run ruff check --fix --exit-zero .
 	uv run ruff format .
-	uv run ruff check --fix .
 
 format-check: ## ruff format --check
 	$(call print_target)
@@ -72,7 +79,7 @@ check: lint test ## lint + test
 ##@ images
 
 build: _require_lambda ## build one image (LAMBDA=<name>)
-	docker build --build-arg LAMBDA_PACKAGE=$(LAMBDA) -t $(call lambda_image,$(LAMBDA)) .
+	docker build $(PULL) --build-arg LAMBDA_PACKAGE=$(LAMBDA) -t $(call lambda_image,$(LAMBDA)) .
 
 publish: _require_lambda ## push one image (LAMBDA=<name>, optional YES=1)
 	uv run python3 -m utils.manage_lambdas confirm-publish --registry "$(REGISTRY)" "$(LAMBDA)" $(if $(filter 1,$(YES)),--yes,)

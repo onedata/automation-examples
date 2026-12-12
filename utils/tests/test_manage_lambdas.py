@@ -57,6 +57,16 @@ def test_load_lambda_project_reads_name_from_pyproject(tmp_path: Path) -> None:
     assert project.name == "project-name"
 
 
+def test_every_lambda_project_is_named_after_its_directory() -> None:
+    # The Makefile names a lambda's image after its directory and `utils` after the
+    # project's name, and the image build looks the member up by the directory's name.
+    projects = management_utils.discover_lambda_projects()
+
+    assert {directory: project.name for directory, project in projects.items()} == {
+        directory: directory for directory in projects
+    }
+
+
 def test_docker_image_exists_distinguishes_missing_manifest(monkeypatch) -> None:
     result = subprocess.CompletedProcess(
         args=[],

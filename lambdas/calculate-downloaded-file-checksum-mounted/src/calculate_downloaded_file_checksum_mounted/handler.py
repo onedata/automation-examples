@@ -116,7 +116,7 @@ def handle(job: Job[JobArgs], ctx: JobContext[TaskConfig]) -> JobResult:
             "result": {"filePath": destination_path, "algorithm": algorithm, "checksum": checksum}
         }
     finally:
-        # Count a regular file as processed even if checksumming/xattr failed (matches v2).
+        # Count a regular file as processed even if checksumming/xattr failed.
         stats.stream_item(FilesProcessed.build(value=1))
 
 

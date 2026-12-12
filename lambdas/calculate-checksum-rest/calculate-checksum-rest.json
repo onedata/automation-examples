@@ -159,7 +159,6 @@
                     "fileType": "ANY",
                     "attributes": [
                       "fileId",
-                      "name",
                       "type"
                     ]
                   }

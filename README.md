@@ -1,158 +1,86 @@
 # Automation examples
 
-Example automation lambdas and workflow schemas for [Onedata](https://onedata.org).
+Example
+[automation lambdas](https://onedata.org/docs/stable/glossary/#lambda-workflows)
+and [workflows](https://onedata.org/docs/stable/glossary/#workflow) for
+[Onedata](https://onedata.org). A workflow here is a schema dump: the JSON
+file that an automation inventory downloads, and that another inventory loads
+unchanged. A lambda here is a whole project to learn from or to copy: a
+handler written with the
+[lambda SDK](https://github.com/onedata/onedata-lambda-sdk), its schema, and
+its tests. In Onedata's glossary, the lambda is the definition alone. This repo
+calls that definition the lambda's schema.
 
-This repository serves two purposes:
+## Workflows
 
-1. **Examples** to get started writing your own lambdas and workflows.
-2. **Ready-to-use workflow schema dumps** (`<name>.json`) you can load straight
-   into an automation inventory — download the JSON and use the *Upload JSON*
-   action in the workflows tab.
+To use a workflow, download its JSON file and load it into an automation
+inventory with the "Upload (json)" action of the inventory's workflows tab.
+The dump carries the schemas of its lambdas and names their images on Docker
+Hub, as `onedata/lambda-<name>`. There is nothing to build: your deployment
+pulls the images from there. Some workflows come with sample
+inputs to run them on.
 
-The lambdas are built on **lambda-base v3** and the
-**[`onedata-lambda-sdk`](https://pypi.org/project/onedata-lambda-sdk/) SDK**.
-Their full authoring documentation (the handler API, testing, streaming, file
-access) lives with the SDK, under `docs/` in `onedata-lambda-sdk`.
+| Workflow | Does | Sample inputs |
+|---|---|---|
+| [`annotate-images`](workflows/annotate-images/annotate-images.json) | scans a file tree and, for each image, sets its main characteristics as extended attributes: width, height, orientation, and the average and the dominant color | [images](workflows/annotate-images) |
+| [`bagit-uploader`](workflows/bagit-uploader/bagit-uploader.json) | ingests a BagIt archive into Onedata: unpacks its files or fetches them from remote locations, and creates a Onedata archive | [BagIt archives](workflows/bagit-uploader) |
+| [`calculate-checksums-mounted`](workflows/calculate-checksums-mounted.json) | calculates the MD5 and the SHA-256 checksum of each file of a file tree, read under a mounted Oneclient, and stores each as an extended attribute of the file | — |
+| [`calculate-checksums-rest`](workflows/calculate-checksums-rest.json) | the same over Oneprovider's REST API | — |
+| [`demo`](workflows/demo.json) | returns a greeting for each file of a file tree | — |
+| [`detect-file-formats`](workflows/detect-file-formats/detect-file-formats.json) | detects the format of each file of a file tree from its content, and stores it in the file's extended attributes `format.*` | [scripts](workflows/detect-file-formats) |
+| [`detect-file-mime-formats`](workflows/detect-file-mime-formats/detect-file-mime-formats.json) | detects the MIME type of each file of a file tree from its name, and stores it as the file's extended attribute `format.mime-type` | [an image and a script](workflows/detect-file-mime-formats) |
+| [`download-files`](workflows/download-files/download-files.json) | reads fetch files, one `<url> <size> <path>` per line, downloads the files they list over HTTP or XRootD into a directory, and stores the MD5 checksum of each as its extended attribute | [fetch files](workflows/download-files) |
+| [`echo`](workflows/echo.json) | returns its input, and can also wait, fail, or stream, to exercise the automation engine | — |
+| [`initialize-eureka3D-project`](workflows/initialize-eureka3D-project.json) | creates a predefined directory structure for a new EUreka3D project, and sets the access rights of chosen groups | — |
+| [`substitute-placeholders-example`](workflows/substitute-placeholders-example.json) | fills the placeholders of the template `Welcome $name!` from a mapping of names to values | — |
 
-## Layout
+## Lambdas
 
-This repo is a [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/):
+Each directory under [`lambdas/`](lambdas) is one lambda: its handler, the
+dump of its schema (`<name>.json`), and its tests. Most are the steps of the
+workflows above. The table picks the ones that show one thing each:
 
-```
-automation-examples/
-├── pyproject.toml        # virtual workspace root (members, shared dev tooling)
-├── uv.lock               # one lockfile for every member
-├── Dockerfile            # one canonical template, shared by all lambdas
-├── lambdas/              # deployable lambdas — one workspace member each
-│   └── <name>/
-│       ├── pyproject.toml         # deps + the single onedata.lambda entry point
-│       ├── src/<pkg>/handler.py   # the handler
-│       └── <name>.json            # the workflow/lambda schema dump
-├── packages/            # shared libraries used by several lambdas
-└── utils/               # workflow/dump maintenance scripts
-```
+| To see | Look at | Explained in |
+|---|---|---|
+| the smallest lambda | [`demo`](lambdas/demo) | [Writing a handler](https://github.com/onedata/onedata-lambda-sdk/blob/develop/docs/guides/writing-a-handler.md) |
+| a handler that takes the whole batch of jobs | [`echo`](lambdas/echo) | [Choose a shape: per-job or batch](https://github.com/onedata/onedata-lambda-sdk/blob/develop/docs/guides/writing-a-handler.md#choose-a-shape-per-job-or-batch) |
+| a file read under a mounted Oneclient | [`calculate-checksum-mounted`](lambdas/calculate-checksum-mounted) | [Read files under the mount](https://github.com/onedata/onedata-lambda-sdk/blob/develop/docs/guides/file-access.md#read-files-under-the-mount) |
+| a file read over Oneprovider's REST API | [`calculate-checksum-rest`](lambdas/calculate-checksum-rest) | [Read files over REST](https://github.com/onedata/onedata-lambda-sdk/blob/develop/docs/guides/file-access.md#read-files-over-rest) |
+| statistics and log entries sent while a job runs | [`download-file-mounted`](lambdas/download-file-mounted) | [Streaming logs and stats](https://github.com/onedata/onedata-lambda-sdk/blob/develop/docs/guides/streaming-logs-and-stats.md) |
+| an OS package that the image needs | [`detect-file-format-mounted`](lambdas/detect-file-format-mounted) | [step 2 of Single-lambda repo](https://github.com/onedata/onedata-lambda-sdk/blob/develop/docs/guides/single-lambda-repo.md#2-declare-the-lambda-in-pyprojecttoml) |
+| code that several lambdas share | [`packages/checksum`](packages/checksum), which five lambdas use | [Shared code in a uv workspace](https://github.com/onedata/onedata-lambda-sdk/blob/develop/docs/guides/shared-code-uv-workspace.md) |
 
-> `lambdas_old/` holds the legacy v2 lambdas, kept for reference during the v3
-> migration — not part of the workspace.
+A lambda's directory doesn't build alone. The `Dockerfile` and the lock file
+are in the repo's root. The root holds all the lambdas as one uv workspace.
+Some lambdas also use a package from `packages/`.
 
-For the full explanation of this layout, see `docs/guides/shared-code-uv-workspace.md`
-in `onedata-lambda-sdk`.
+- **To build an example's image unchanged,** such as for a registry of your own,
+  clone the repo and run `make build LAMBDA=<name>`, with Docker 23 or newer and
+  uv installed. [Images](CONTRIBUTING.md#images) says how the image is named and
+  where it goes.
+- **For a lambda of your own,** start a repo with
+  [Single-lambda repo](https://github.com/onedata/onedata-lambda-sdk/blob/develop/docs/guides/single-lambda-repo.md).
+  The guide goes from an empty directory to a built image. Then take the
+  handler, the tests, and the schema (`<name>.json`) from the closest example,
+  and put your image in the schema's `dockerImage`.
 
-## Creating a lambda
+## Documentation
 
-Each lambda is a workspace member under `lambdas/<name>/`:
+How to write, build, and test a lambda is in the
+[SDK's docs](https://github.com/onedata/onedata-lambda-sdk/blob/develop/docs/_overview.md).
 
-1. A `pyproject.toml` declaring its dependencies and **exactly one**
-   `onedata.lambda` entry point:
-   ```toml
-   [project.entry-points."onedata.lambda"]
-   handler = "<pkg>.handler:handle"
-   ```
-2. A handler in `src/<pkg>/handler.py` written against the SDK — a per-job
-   `@per_job` function or a batch `handle(jobs, ctx)`. See
-   `docs/guides/writing-a-handler.md` in `onedata-lambda-sdk`.
-3. A `<name>.json` schema dump (downloaded from the automation inventory GUI),
-   used to register and run the lambda.
+To add or change a lambda or a workflow here, see
+[CONTRIBUTING](CONTRIBUTING.md).
 
-Shared logic goes in a `packages/*` member that lambdas depend on by name; the
-contract `TypedDict`s stay in each lambda. The easiest start is to copy the
-closest existing lambda and rework it — `echo` (minimal batch),
-`calculate-checksum-mounted` (per-job, mounted file access), and
-`calculate-checksum-rest` (per-job, REST) are good starting points.
+## Compatibility
 
-## Building and publishing images
+| The examples work with | Version |
+|---|---|
+| Oneprovider | the one that the [SDK](https://github.com/onedata/onedata-lambda-sdk/blob/develop/README.md#compatibility) works with |
+| lambda SDK | `onedata-lambda-sdk` 1.x |
+| [base image](https://github.com/onedata/lambda-base) | `onedata/lambda-base-slim:v3` |
+| Python | 3.12 or newer |
 
-The canonical `Dockerfile` builds any member, selected by a build arg:
+## License
 
-```bash
-make build LAMBDA=calculate-checksum-mounted      # docker.onedata.org/lambda-<name>:v<version>
-make publish LAMBDA=calculate-checksum-mounted    # push it
-make build-all                                    # build every lambda
-make publish-all REGISTRY=onedata                 # push all public images (onedata/*)
-make publish-all REGISTRY=onedata YES=1           # skip existing-tag confirmation
-make check-lambda-image-matches-registry LAMBDA=calculate-checksum-mounted REGISTRY=onedata
-make check-lambda-image-matches-registry LAMBDA=all REGISTRY=onedata
-```
-
-`make build LAMBDA=<name>` is a thin wrapper over
-`docker build --build-arg LAMBDA_PACKAGE=<name> .`; the image gets only that
-lambda's dependency subtree. The tag's version comes from the member's
-`pyproject.toml`. Run `make help` (or `make image-name LAMBDA=<name>`) for
-details. The image comparison target resolves the same name and version, then
-checks that the locally built image has the same content digest as the image
-published under that tag.
-
-## Development
-
-```bash
-make sync     # uv sync --all-packages — one .venv with every member, editable
-make check    # lint (ruff + mypy) + tests across the workspace
-make test     # pytest only
-```
-
-## Testing guidelines
-
-Each lambda should have focused tests under `lambdas/<name>/tests/`. There are
-two complementary types of tests.
-
-Tests of repository automation tools live under `utils/tests/`. They are
-discovered by the same `make test` command and do not need a separate CI job.
-
-`test_handler.py` contains unit tests of the lambda's own logic. These tests call
-the handler directly, without starting the SDK runtime. `build_jobs()` and
-`build_job_context()` prepare the required input and context. Calls that the
-handler makes to loggers, streamers, and heartbeats are captured in memory so
-that tests can inspect them.
-
-Use `test_handler.py` to:
-
-- test successful results as well as validation failures, error handling,
-  per-job exceptions, and other error paths;
-- test `handle()` or individual helper functions from the lambda;
-- mock external services and other dependencies;
-- check returned values and side effects such as created files, xattrs, REST
-  calls, logs, and streamed items.
-
-These tests confirm what the handler sends to loggers and streamers, but they do
-not test how the SDK buffers, writes, or flushes that data.
-
-`test_runtime.py` contains end-to-end tests of the lambda and SDK working
-together. `build_request()` creates a request in the same format as the backend,
-and `run_local()` passes it through the real SDK runtime. This covers request
-parsing, `JobContext` creation, the decorated handler, stream output, and the
-final response. It does not start Docker, but it is the closest local equivalent
-of a real lambda invocation.
-
-Use `test_runtime.py` to:
-
-- invoke only the exported handler through `build_request()` and `run_local()`;
-- leave the handler and SDK unchanged, while mocking systems outside the lambda
-  such as REST services, filesystem integrations, xattr access, or optional
-  native clients;
-- check the final response, flushed streams, output files, and other externally
-  visible effects.
-
-A runtime test is most valuable when it checks SDK behaviour that a handler unit
-test does not. Repeating the same assertion through `run_local()` may add little
-value for a very small lambda that only performs a simple transformation.
-
-This division is a guideline rather than a strict rule.
-
-When adding tests, keep them deterministic. Avoid depending on external network
-access, real providers, wall-clock time, or host-specific files. Mock REST
-clients and xattr access locally, create mounted files under `tmp_path`, and
-verify both the returned values and the important side effects.
-
-## Contributing
-
-To add or change a lambda or workflow schema:
-
-1. Develop against the dev registry (`docker.onedata.org`) — point the workflow
-   JSON's `dockerImage` at your dev image while testing.
-2. **Bump the lambda's `version`** in its `pyproject.toml` whenever you change
-   it; the image tag follows the version, so this avoids overwriting a published
-   image.
-3. Before merging, make sure every image referenced by a workflow schema is
-   public (`onedata/*`), pushed, and current — use `make publish-all
-   REGISTRY=onedata` followed by the workflow image validation targets. Recompute
-   the workflow checksum after editing a dump.
+MIT; see [LICENSE.txt](LICENSE.txt).
