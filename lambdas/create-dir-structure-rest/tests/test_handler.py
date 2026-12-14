@@ -60,14 +60,17 @@ def test_creates_all_directories(httpserver: HTTPServer) -> None:
     assert results == [{"directories": [{"fileId": "alpha-id"}, {"fileId": "gamma-id"}]}]
 
 
-def test_existing_directory_is_resolved_by_lookup(httpserver: HTTPServer) -> None:
+@pytest.mark.parametrize("status_code", [400, 409])
+def test_existing_directory_is_resolved_by_lookup(
+    httpserver: HTTPServer, status_code: int
+) -> None:
     httpserver.expect_request(
         "/api/v3/oneprovider/data/parent-id/path/existing",
         method="PUT",
         query_string="type=DIR&create_parents=true",
     ).respond_with_json(
         {"error": {"details": {"errno": "eexist"}}},
-        status=400,
+        status=status_code,
     )
     httpserver.expect_request(
         "/api/v3/oneprovider/lookup-file-id/space/root/existing",
