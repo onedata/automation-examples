@@ -81,7 +81,7 @@ def _create_dir(parent_id: str, parent_path: str, path: str, ctx: JobContext[Atm
 
     if resp.status_code == HTTPStatus.CREATED:
         return _extract_file_id(resp.json())
-    if resp.status_code == HTTPStatus.BAD_REQUEST:
+    if resp.status_code in (HTTPStatus.BAD_REQUEST, HTTPStatus.CONFLICT):
         reason = resp.json()["error"]["details"]["errno"]
         if reason == "eexist":
             return _get_file_id(parent_path, path, ctx)
