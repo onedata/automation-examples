@@ -325,7 +325,7 @@
                     "engine": "openfaas",
                     "_version": 1,
                     "_data": {
-                      "dockerImage": "onedata/lambda-create-dir-structure-rest:v3",
+                      "dockerImage": "onedata/lambda-create-dir-structure-rest:v4",
                       "dockerExecutionOptions": {
                         "readonly": false,
                         "oneclientOptions": "",
