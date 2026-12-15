@@ -61,9 +61,7 @@ def test_creates_all_directories(httpserver: HTTPServer) -> None:
 
 
 @pytest.mark.parametrize("status_code", [400, 409])
-def test_existing_directory_is_resolved_by_lookup(
-    httpserver: HTTPServer, status_code: int
-) -> None:
+def test_existing_directory_is_resolved_by_lookup(httpserver: HTTPServer, status_code: int) -> None:
     httpserver.expect_request(
         "/api/v3/oneprovider/data/parent-id/path/existing",
         method="PUT",
